@@ -8,6 +8,7 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
+import io.netty.channel.WriteBufferWaterMark;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
@@ -54,6 +55,10 @@ public final class TcpServer implements Closeable {
         if (config.sendBufBytes() > 0) {
             bootstrap.childOption(ChannelOption.SO_SNDBUF, config.sendBufBytes());
         }
+        // cap the per-connection outbound buffer; slow consumers are closed by
+        // NettyTcpConnection once the high water mark is exceeded
+        bootstrap.childOption(ChannelOption.WRITE_BUFFER_WATER_MARK,
+                new WriteBufferWaterMark(config.lowWaterMarkBytes(), config.highWaterMarkBytes()));
         channel = bootstrap.bind(config.host(), config.port()).sync().channel();
     }
 

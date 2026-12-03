@@ -30,7 +30,9 @@ public class CivgenesisTcpAutoConfiguration {
                 props.getMaxFrameBytes(),
                 props.getIdleTimeoutSeconds(),
                 props.getMaxTlvCount(),
-                props.getMaxTlvValueBytes()
+                props.getMaxTlvValueBytes(),
+                props.getWriteBufferLowWaterMark(),
+                props.getWriteBufferHighWaterMark()
         );
         return new TcpServer(config, dispatcher, metrics);
     }

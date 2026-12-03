@@ -14,7 +14,9 @@ public record TcpServerConfig(
         int maxFrameBytes,
         int idleTimeoutSeconds,
         int maxTlvCount,
-        int maxTlvValueBytes
+        int maxTlvValueBytes,
+        int lowWaterMarkBytes,
+        int highWaterMarkBytes
 ) {
     public static TcpServerConfig defaults() {
         return new TcpServerConfig(
@@ -29,7 +31,9 @@ public record TcpServerConfig(
                 1024 * 1024,
                 30,
                 TlvFrameCodec.DEFAULT_MAX_TLV_COUNT,
-                TlvFrameCodec.DEFAULT_MAX_TLV_VALUE_BYTES
+                TlvFrameCodec.DEFAULT_MAX_TLV_VALUE_BYTES,
+                64 * 1024,
+                256 * 1024
         );
     }
 }

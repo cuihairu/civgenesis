@@ -16,7 +16,9 @@ public record WsServerConfig(
         boolean pingBeforeClose,
         int pingTimeoutMillis,
         int maxTlvCount,
-        int maxTlvValueBytes
+        int maxTlvValueBytes,
+        int lowWaterMarkBytes,
+        int highWaterMarkBytes
 ) {
     public static WsServerConfig defaults() {
         return new WsServerConfig(
@@ -33,7 +35,9 @@ public record WsServerConfig(
                 true,
                 3000,
                 TlvFrameCodec.DEFAULT_MAX_TLV_COUNT,
-                TlvFrameCodec.DEFAULT_MAX_TLV_VALUE_BYTES
+                TlvFrameCodec.DEFAULT_MAX_TLV_VALUE_BYTES,
+                64 * 1024,
+                256 * 1024
         );
     }
 }

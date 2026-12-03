@@ -95,7 +95,7 @@ class WsPipelineTest {
     @Test
     void serverConfigurationAndLifecycle() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
-        WsServerConfig config = new WsServerConfig(1, 1, 0, "/", 128, 0, 0, false, 1024, 1, true, 1, 128, 1024 * 1024);
+        WsServerConfig config = new WsServerConfig(1, 1, 0, "/", 128, 0, 0, false, 1024, 1, true, 1, 128, 1024 * 1024, 64 * 1024, 256 * 1024);
         WsServer server = new WsServer(config, dispatcher, new RecordingMetrics());
         server.start();
         server.start();

@@ -25,6 +25,7 @@
 - `civgenesis.ws.max-frame-bytes`（默认 1MiB）
 - `civgenesis.ws.max-tlv-count`（默认 128：单帧最多解码多少个 TLV，与服务端/Unity 客户端一致）
 - `civgenesis.ws.max-tlv-value-bytes`（默认 1MiB：单个 TLV value 的最大字节数）
+- `civgenesis.ws.write-buffer-low-water-mark`（默认 64KiB）/ `civgenesis.ws.write-buffer-high-water-mark`（默认 256KiB）：出站缓冲水位；单条连接积压超过高水位后进入不可写状态，若在 10s 宽限期内仍未排空，连接会被关闭（客户端重连后从 ack 位点续传，已确认数据不受影响）
 - `civgenesis.ws.idle-timeout-seconds`（默认 30）
 - `civgenesis.ws.ping-before-close`（默认 true）
 - `civgenesis.ws.ping-timeout-millis`（默认 3000）
@@ -42,6 +43,7 @@
 - `civgenesis.tcp.max-frame-bytes`（默认 1MiB）
 - `civgenesis.tcp.max-tlv-count`（默认 128：单帧最多解码多少个 TLV）
 - `civgenesis.tcp.max-tlv-value-bytes`（默认 1MiB：单个 TLV value 的最大字节数）
+- `civgenesis.tcp.write-buffer-low-water-mark`（默认 64KiB）/ `civgenesis.tcp.write-buffer-high-water-mark`（默认 256KiB）：出站缓冲水位；单条连接积压超过高水位后进入不可写状态，若在 10s 宽限期内仍未排空，连接会被关闭
 - `civgenesis.tcp.idle-timeout-seconds`（默认 30）
 
 ### 0.2 Dispatcher

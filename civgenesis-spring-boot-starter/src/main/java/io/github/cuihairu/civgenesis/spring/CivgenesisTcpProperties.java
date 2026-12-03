@@ -17,6 +17,8 @@ public class CivgenesisTcpProperties {
     private int idleTimeoutSeconds = 30;
     private int maxTlvCount = 128;
     private int maxTlvValueBytes = 1024 * 1024;
+    private int writeBufferLowWaterMark = 64 * 1024;
+    private int writeBufferHighWaterMark = 256 * 1024;
 
     public boolean isEnabled() {
         return enabled;
@@ -120,6 +122,22 @@ public class CivgenesisTcpProperties {
 
     public void setMaxTlvValueBytes(int maxTlvValueBytes) {
         this.maxTlvValueBytes = maxTlvValueBytes;
+    }
+
+    public int getWriteBufferLowWaterMark() {
+        return writeBufferLowWaterMark;
+    }
+
+    public void setWriteBufferLowWaterMark(int writeBufferLowWaterMark) {
+        this.writeBufferLowWaterMark = writeBufferLowWaterMark;
+    }
+
+    public int getWriteBufferHighWaterMark() {
+        return writeBufferHighWaterMark;
+    }
+
+    public void setWriteBufferHighWaterMark(int writeBufferHighWaterMark) {
+        this.writeBufferHighWaterMark = writeBufferHighWaterMark;
     }
 }
 

@@ -19,6 +19,8 @@ public class CivgenesisWsProperties {
     private int maxTlvValueBytes = 1024 * 1024;
     private boolean pingBeforeClose = true;
     private int pingTimeoutMillis = 3000;
+    private int writeBufferLowWaterMark = 64 * 1024;
+    private int writeBufferHighWaterMark = 256 * 1024;
 
     public boolean isEnabled() {
         return enabled;
@@ -138,5 +140,21 @@ public class CivgenesisWsProperties {
 
     public void setPingTimeoutMillis(int pingTimeoutMillis) {
         this.pingTimeoutMillis = pingTimeoutMillis;
+    }
+
+    public int getWriteBufferLowWaterMark() {
+        return writeBufferLowWaterMark;
+    }
+
+    public void setWriteBufferLowWaterMark(int writeBufferLowWaterMark) {
+        this.writeBufferLowWaterMark = writeBufferLowWaterMark;
+    }
+
+    public int getWriteBufferHighWaterMark() {
+        return writeBufferHighWaterMark;
+    }
+
+    public void setWriteBufferHighWaterMark(int writeBufferHighWaterMark) {
+        this.writeBufferHighWaterMark = writeBufferHighWaterMark;
     }
 }

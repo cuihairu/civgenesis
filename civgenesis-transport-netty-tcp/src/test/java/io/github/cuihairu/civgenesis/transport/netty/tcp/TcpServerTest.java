@@ -9,15 +9,24 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.Channel;
-import io.netty.util.AttributeKey;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelOption;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
+import io.netty.channel.WriteBufferWaterMark;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.channel.nio.NioEventLoopGroup;
+import io.netty.channel.socket.nio.NioSocketChannel;
+import io.netty.util.AttributeKey;
 import org.junit.jupiter.api.Test;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.lang.reflect.Field;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.channels.SocketChannel;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -31,7 +40,7 @@ class TcpServerTest {
     void serverAcceptsConnectionsAndEchoesFramesOverLoopback() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         TcpServerConfig config = new TcpServerConfig(
-                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0, 128, 1024 * 1024);
+                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0, 128, 1024 * 1024, 64 * 1024, 256 * 1024);
         TcpServer server = new TcpServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
@@ -77,7 +86,7 @@ class TcpServerTest {
     void serverWorksWithPooledAllocatorAndDedicatedWorkerThreads() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         TcpServerConfig config = new TcpServerConfig(
-                1, 2, "127.0.0.1", 0, 64, 65536, 65536, true, 65536, 0, 128, 1024 * 1024);
+                1, 2, "127.0.0.1", 0, 64, 65536, 65536, true, 65536, 0, 128, 1024 * 1024, 64 * 1024, 256 * 1024);
         TcpServer server = new TcpServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
@@ -105,7 +114,7 @@ class TcpServerTest {
     void serverClosesConnectionOnMalformedFrame() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         TcpServerConfig config = new TcpServerConfig(
-                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0, 128, 1024 * 1024);
+                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0, 128, 1024 * 1024, 64 * 1024, 256 * 1024);
         TcpServer server = new TcpServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
@@ -130,8 +139,48 @@ class TcpServerTest {
         // null config falls back to defaults()
         TcpServer server = new TcpServer(null, new RecordingDispatcher());
         assertEquals(TcpServerConfig.defaults().port(), 9999);
+        assertEquals(TcpServerConfig.defaults().lowWaterMarkBytes(), 64 * 1024);
+        assertEquals(TcpServerConfig.defaults().highWaterMarkBytes(), 256 * 1024);
         // stopping before start is a no-op
         server.stop();
+    }
+
+    @Test
+    void connectionClosesSlowConsumerOnceGraceExpires() throws Exception {
+        try (ServerSocket serverSocket = new ServerSocket(0)) {
+            SocketChannel nioSocket = SocketChannel.open(
+                    new InetSocketAddress("127.0.0.1", serverSocket.getLocalPort()));
+            Socket peer = serverSocket.accept();
+            NioEventLoopGroup group = new NioEventLoopGroup(1);
+            NioSocketChannel channel = new NioSocketChannel(nioSocket);
+            group.register(channel).sync();
+            try {
+                // tiny socket buffer and water marks so the queued writes trip the high mark
+                channel.config().setOption(ChannelOption.SO_SNDBUF, 8192);
+                channel.config().setWriteBufferWaterMark(new WriteBufferWaterMark(2048, 4096));
+                channel.pipeline().addLast(new ChannelOutboundHandlerAdapter() {
+                    @Override
+                    public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) {
+                        // unwrap the frame so the raw socket channel accepts it
+                        ctx.write(((Frame) msg).payload(), promise);
+                    }
+                });
+                // the peer never reads: the outbound buffer stays over the high water mark
+                NettyTcpConnection connection = new NettyTcpConnection(1, channel, 200);
+                byte[] chunk = new byte[256 * 1024];
+                for (int i = 0; i < 32; i++) {
+                    connection.send(new Frame(FrameType.PING, 0, 0, 0, 0, 0, 0,
+                            Unpooled.buffer().writeBytes(chunk)));
+                }
+                waitUntil(() -> !channel.isWritable(), "outbound buffer over the high water mark");
+                waitUntil(() -> !connection.isActive(), "watchdog closed the slow consumer");
+            } finally {
+                channel.close().awaitUninterruptibly();
+                nioSocket.close();
+                peer.close();
+                group.shutdownGracefully().sync();
+            }
+        }
     }
 
     @Test
