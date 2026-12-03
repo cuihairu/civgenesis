@@ -102,6 +102,30 @@ class TcpServerTest {
     }
 
     @Test
+    void serverClosesConnectionOnMalformedFrame() throws Exception {
+        RecordingDispatcher dispatcher = new RecordingDispatcher();
+        TcpServerConfig config = new TcpServerConfig(
+                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0);
+        TcpServer server = new TcpServer(config, dispatcher);
+        server.start();
+        int port = boundPort(server);
+        try (Socket socket = new Socket("127.0.0.1", port)) {
+            socket.setSoTimeout(10000);
+            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+            // PAYLOAD TLV followed by a truncated uvarint tag: decoding must fail
+            byte[] bad = new byte[] {7, 3, 1, 2, 3, (byte) 0x80};
+            out.writeInt(bad.length);
+            out.write(bad);
+            out.flush();
+            // the server must drop the connection instead of keeping it alive
+            assertEquals(-1, new DataInputStream(socket.getInputStream()).read());
+        }
+        waitUntil(() -> dispatcher.disconnected.get() == 1, "server closed connection");
+        server.stop();
+        server.close();
+    }
+
+    @Test
     void defaultsAndConstructorsAreTolerant() {
         // null config falls back to defaults()
         TcpServer server = new TcpServer(null, new RecordingDispatcher());

@@ -19,58 +19,63 @@ public final class TlvFrameCodec {
         long ackPushId = 0;
         ByteBuf payload = null;
 
-        while (in.isReadable()) {
-            long tagLong = Varints.readUvarint(in);
-            if (tagLong > Integer.MAX_VALUE) {
-                throw new IllegalArgumentException("TLV tag too large: " + tagLong);
-            }
-            int tag = (int) tagLong;
-            long lengthLong = Varints.readUvarint(in);
-            if (lengthLong > Integer.MAX_VALUE) {
-                throw new IllegalArgumentException("TLV length too large: " + lengthLong);
-            }
-            int length = (int) lengthLong;
-            if (length < 0 || length > in.readableBytes()) {
-                throw new IllegalArgumentException("Invalid TLV length: " + length);
+        try {
+            while (in.isReadable()) {
+                long tagLong = Varints.readUvarint(in);
+                if (tagLong > Integer.MAX_VALUE) {
+                    throw new IllegalArgumentException("TLV tag too large: " + tagLong);
+                }
+                int tag = (int) tagLong;
+                long lengthLong = Varints.readUvarint(in);
+                if (lengthLong > Integer.MAX_VALUE) {
+                    throw new IllegalArgumentException("TLV length too large: " + lengthLong);
+                }
+                int length = (int) lengthLong;
+                if (length < 0 || length > in.readableBytes()) {
+                    throw new IllegalArgumentException("Invalid TLV length: " + length);
+                }
+
+                switch (tag) {
+                    case ProtocolTags.TYPE -> {
+                        long v = Varints.readUvarint(in, length);
+                        if (v > Integer.MAX_VALUE) {
+                            throw new IllegalArgumentException("FrameType id too large: " + v);
+                        }
+                        type = FrameType.fromId((int) v);
+                    }
+                    case ProtocolTags.MSG_ID -> {
+                        long v = Varints.readUvarint(in, length);
+                        if (v > Integer.MAX_VALUE) {
+                            throw new IllegalArgumentException("msgId too large: " + v);
+                        }
+                        msgId = (int) v;
+                    }
+                    case ProtocolTags.SEQ -> seq = Varints.readUvarint(in, length);
+                    case ProtocolTags.PUSH_ID -> pushId = Varints.readUvarint(in, length);
+                    case ProtocolTags.FLAGS -> flags = Varints.readUvarint(in, length);
+                    case ProtocolTags.TS -> ts = Varints.readUvarint(in, length);
+                    case ProtocolTags.ACK_PUSH_ID -> ackPushId = Varints.readUvarint(in, length);
+                    case ProtocolTags.PAYLOAD -> {
+                        if (payload != null) {
+                            payload.release();
+                        }
+                        payload = in.readRetainedSlice(length);
+                    }
+                    default -> in.skipBytes(length);
+                }
             }
 
-            switch (tag) {
-                case ProtocolTags.TYPE -> {
-                    long v = Varints.readUvarint(in, length);
-                    if (v > Integer.MAX_VALUE) {
-                        throw new IllegalArgumentException("FrameType id too large: " + v);
-                    }
-                    type = FrameType.fromId((int) v);
-                }
-                case ProtocolTags.MSG_ID -> {
-                    long v = Varints.readUvarint(in, length);
-                    if (v > Integer.MAX_VALUE) {
-                        throw new IllegalArgumentException("msgId too large: " + v);
-                    }
-                    msgId = (int) v;
-                }
-                case ProtocolTags.SEQ -> seq = Varints.readUvarint(in, length);
-                case ProtocolTags.PUSH_ID -> pushId = Varints.readUvarint(in, length);
-                case ProtocolTags.FLAGS -> flags = Varints.readUvarint(in, length);
-                case ProtocolTags.TS -> ts = Varints.readUvarint(in, length);
-                case ProtocolTags.ACK_PUSH_ID -> ackPushId = Varints.readUvarint(in, length);
-                case ProtocolTags.PAYLOAD -> {
-                    if (payload != null) {
-                        payload.release();
-                    }
-                    payload = in.readRetainedSlice(length);
-                }
-                default -> in.skipBytes(length);
+            if (type == null) {
+                throw new IllegalArgumentException("Missing required TLV tag: type");
             }
-        }
-
-        if (type == null) {
+            return new Frame(type, msgId, seq, pushId, flags, ts, ackPushId, payload);
+        } catch (RuntimeException e) {
+            // a retained PAYLOAD slice must not leak when a later tag fails to parse
             if (payload != null) {
                 payload.release();
             }
-            throw new IllegalArgumentException("Missing required TLV tag: type");
+            throw e;
         }
-        return new Frame(type, msgId, seq, pushId, flags, ts, ackPushId, payload);
     }
 
     public static ByteBuf encode(ByteBufAllocator alloc, Frame frame) {

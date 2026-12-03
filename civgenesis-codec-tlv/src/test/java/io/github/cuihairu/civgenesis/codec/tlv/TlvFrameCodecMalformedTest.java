@@ -27,6 +27,32 @@ class TlvFrameCodecMalformedTest {
     }
 
     @Test
+    void decodeReleasesRetainedPayloadOnTruncatedTailTag() {
+        ByteBuf input = Unpooled.buffer();
+        writePayloadField(input, new byte[] {1, 2, 3});
+        input.writeByte((byte) 0x80); // truncated uvarint: continuation bit set, nothing follows
+        try {
+            assertThrows(IllegalArgumentException.class, () -> TlvFrameCodec.decode(input));
+            assertEquals(1, input.refCnt());
+        } finally {
+            input.release();
+        }
+    }
+
+    @Test
+    void decodeReleasesRetainedPayloadOnUnknownTypeAfterPayload() {
+        ByteBuf input = Unpooled.buffer();
+        writePayloadField(input, new byte[] {1, 2, 3});
+        input.writeBytes(field(ProtocolTags.TYPE, 999));
+        try {
+            assertThrows(IllegalArgumentException.class, () -> TlvFrameCodec.decode(input));
+            assertEquals(1, input.refCnt());
+        } finally {
+            input.release();
+        }
+    }
+
+    @Test
     void decodeReplacesDuplicatePayloadWithLatest() {
         ByteBuf input = Unpooled.buffer();
         writePayloadField(input, new byte[] {1});

@@ -107,6 +107,38 @@ class WsServerTest {
     }
 
     @Test
+    void serverClosesConnectionOnMalformedFrame() throws Exception {
+        RecordingDispatcher dispatcher = new RecordingDispatcher();
+        WsServerConfig config = new WsServerConfig(
+                1, 0, 0, "/ws", 64, 65536, 65536, false, 65536, 0, true, 50);
+        WsServer server = new WsServer(config, dispatcher);
+        server.start();
+        int port = boundPort(server);
+        try (Socket socket = new Socket("127.0.0.1", port)) {
+            socket.setSoTimeout(10000);
+            OutputStream out = socket.getOutputStream();
+            InputStream in = socket.getInputStream();
+            out.write(("GET /ws HTTP/1.1\r\n"
+                    + "Host: 127.0.0.1:" + port + "\r\n"
+                    + "Upgrade: websocket\r\n"
+                    + "Connection: Upgrade\r\n"
+                    + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                    + "Sec-WebSocket-Version: 13\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+            assertTrue(readHttpHeaders(in).startsWith("HTTP/1.1 101"));
+            // PAYLOAD TLV followed by a truncated uvarint tag: decoding must fail
+            writeMaskedBinaryFrame(out, new byte[] {7, 3, 1, 2, 3, (byte) 0x80});
+            // the server must drop the connection instead of keeping it alive
+            while (in.read() != -1) {
+                // drain a possible websocket close frame until EOF
+            }
+        }
+        waitUntil(() -> dispatcher.disconnected.get() == 1, "server closed connection");
+        server.stop();
+        server.close();
+    }
+
+    @Test
     void encoderAndDecoderTolerateNullAndThrowingMetrics() {
         // null metrics fall back to the noop implementation
         EmbeddedChannel channel = new EmbeddedChannel(new NettyWsFrameEncoder(null), new NettyWsFrameDecoder(null));

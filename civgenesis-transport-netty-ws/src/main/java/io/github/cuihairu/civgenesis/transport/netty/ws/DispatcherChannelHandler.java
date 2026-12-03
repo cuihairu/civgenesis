@@ -7,10 +7,13 @@ import io.github.cuihairu.civgenesis.dispatcher.runtime.Dispatcher;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.util.AttributeKey;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.atomic.AtomicLong;
 
 final class DispatcherChannelHandler extends SimpleChannelInboundHandler<Frame> {
+    private static final Logger log = LoggerFactory.getLogger(DispatcherChannelHandler.class);
     private static final AttributeKey<Connection> CONN = AttributeKey.valueOf("civgenesis.conn");
     private static final AtomicLong IDS = new AtomicLong(1);
 
@@ -52,5 +55,12 @@ final class DispatcherChannelHandler extends SimpleChannelInboundHandler<Frame> 
         } finally {
             msg.close();
         }
+    }
+
+    @Override
+    public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+        // a frame that fails to decode is a protocol violation; drop the connection
+        log.warn("closing connection {} after pipeline error", ctx.channel().id(), cause);
+        ctx.close();
     }
 }
