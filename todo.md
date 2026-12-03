@@ -1,5 +1,23 @@
 # TODO
 
+## 对抗审查发现(2026-12-03)
+
+> 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/civgenesis.md`。
+
+- [ ] AUDIT-P1-1 [P1] gzip 解压炸弹:无输出上限,鉴权前可达(需运维开关,默认关;开关本身是文档承诺的支持特性)
+
+- [ ] AUDIT-P2-1 [P2] TLV 解码 retained 泄漏:畸形帧每帧漏一个 slice,连接不死、持续滴漏
+
+- [ ] AUDIT-P3-1 [P3] seq=0 的 REQ 绕过全部背压门
+
+- [ ] AUDIT-P3-2 [P3] SECURITY.md §4 硬限制清单与实现脱节
+
+- [ ] AUDIT-P3-3 [P3] 跨 SDK 防护不对称
+
+- [ ] AUDIT-P3-4 [P3] Netty 出站无背压
+
+- [ ] AUDIT-P3-5 [P3] Prometheus 默认绑 0.0.0.0
+
 > 说明：这是 CivGenesis 的“框架层”任务清单（不包含任何业务/玩法逻辑）。完成一项就打勾。
 
 ## 已完成（Done）
