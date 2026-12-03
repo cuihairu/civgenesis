@@ -38,13 +38,14 @@ Req/Resp 重试的最佳实践：
 
 ## 4) 限流与 DoS 防护
 
-协议层必须具备硬限制（可配置）：
+协议层硬限制（可配置；✅=当前版本已实现）：
 
-- 最大 frame bytes
-- 单帧最大 TLV 个数
-- 单个 TLV 的最大长度
-- 每连接每秒最大请求数（尤其是未登录阶段）
-- 每连接最大 in-flight 请求数（配合 `ClientHelloResp.maxInFlightReq`）
+- ✅ 最大 frame bytes（`max-frame-bytes`，默认 1MiB）
+- ✅ 单帧最大 TLV 个数（`max-tlv-count`，默认 128，服务端与 TS/Unity 客户端一致）
+- ✅ 单个 TLV value 的最大长度（`max-tlv-value-bytes`，默认 1MiB）
+- ✅ 启用 gzip 时的解压输出上限（`gzip-max-decompressed-bytes`，默认 32MiB，超限拒绝请求）
+- ✅ 每连接最大 in-flight 请求数（配合 `ClientHelloResp.maxInFlightReq`；`REQ(seq=0)` 的 fire-and-forget 请求单独计数、共享同一每连接上限）
+- ❌ 每连接每秒最大请求数：**尚未内置限流器**。需要时请在外层网关/LB 做限流，或等待框架内置（frame/TLV/解压/in-flight 上限已能约束单请求与单连接的资源放大）
 
 背压策略（最佳实践，默认）：
 
@@ -59,9 +60,8 @@ Req/Resp 重试的最佳实践：
 
 in-flight 定义（用于背压）：
 
-- 仅统计 `REQ(seq>0)` 且“尚未完成响应（RESP）”的请求数
-- **包含已 `defer` 的请求**（即：handler 已返回但响应仍未完成）
-- 当服务端写出 `RESP`（成功或错误）后，从 in-flight 中移除
+- `REQ(seq>0)`：统计“尚未完成响应（RESP）”的请求数，**包含已 `defer` 的请求**（即：handler 已返回但响应仍未完成）；当服务端写出 `RESP`（成功或错误）后，从 in-flight 中移除
+- `REQ(seq=0)`（fire-and-forget，无响应、不去重）：单独计数，进入分片执行器前同样受每连接上限约束，handler 执行完毕即归还
 
 ## 5) 敏感信息处理
 

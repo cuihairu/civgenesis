@@ -24,8 +24,7 @@
 
 - 未识别的 `T` 必须被跳过（按 `L` 跳过 `V`）
 - 同一个 `T` 若出现多次：默认“最后一个覆盖前一个”（用于兼容/扩展）；服务端可选择直接拒绝
-- 必须限制：最大 Frame 字节数、单个 `L` 最大值（防 DoS；当前版本已实现）
-- 尚未实现：单个 frame 内的 TLV 个数上限（codec 目前逐字段解析直到帧尾，不计数）
+- 已实现的防 DoS 硬限制：最大 Frame 字节数（`max-frame-bytes`，默认 1MiB）、单个 TLV value 最大字节数（`max-tlv-value-bytes`，默认 1MiB）、单个 frame 内 TLV 个数上限（`max-tlv-count`，默认 128；服务端与 TS/Unity 客户端一致）
 
 > 数值字段的 value 也使用 `uvarint` 编码存入 `V`（即：`V` 本身再是一个 varint 的 bytes），以便统一跳过逻辑；bytes 字段则直接存原始 bytes。
 
