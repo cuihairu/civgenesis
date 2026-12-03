@@ -12,9 +12,9 @@
 
 - [ ] AUDIT-P3-2 [P3] SECURITY.md §4 硬限制清单与实现脱节
 
-- [ ] AUDIT-P3-3 [P3] 跨 SDK 防护不对称
+- [x] AUDIT-P3-3 [P3] 跨 SDK 防护不对称 — 已修 commit `3fe6dbe`:服务端 `TlvFrameCodec` 加 `DEFAULT_MAX_TLV_COUNT=128` / `DEFAULT_MAX_TLV_VALUE_BYTES=1MiB` 上限与 `decode(buf, maxTlvCount, maxTlvValueBytes)` 重载;WS/TCP transport 的 FrameDecoder 与 ServerConfig、Spring 属性贯通;Unity `TlvFrameCodec.Decode` 同步同一默认值与重载,与 TS 客户端对齐;回归 `TlvFrameCodecMalformedTest` 超限/自定义上限/超大 value 三条
 
-- [ ] AUDIT-P3-4 [P3] Netty 出站无背压
+- [x] AUDIT-P3-4 [P3] Netty 出站无背压 — 已修 commit `0911d7e`:WsServer/TcpServer 增加 `WRITE_BUFFER_WATER_MARK` childOption(默认低 64KiB/高 256KiB,可经 Spring `write-buffer-low/high-water-mark` 配置);`NettyWsConnection`/`NettyTcpConnection` 挂在写不可写翻转上的慢消费者 watchdog——单连接出站积压持续 10s 未排空即关闭连接(堵住恶意不读对端把出站 ByteBuf 无限堆积);回归:两个 transport 各一条 loopback 慢消费者断连测试(200ms 短宽限期)
 
 - [ ] AUDIT-P3-5 [P3] Prometheus 默认绑 0.0.0.0
 
