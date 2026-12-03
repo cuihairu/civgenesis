@@ -28,7 +28,13 @@ final class GzipPayloads {
         return out;
     }
 
-    static ByteBuf decompress(ByteBufAllocator alloc, ByteBuf in) throws IOException {
+    /**
+     * Decompresses a gzip payload, enforcing an output byte cap.
+     *
+     * @param maxDecompressedBytes hard limit on decompressed output; 0 or negative means unlimited
+     * @throws IOException when the input is malformed or the output exceeds the cap
+     */
+    static ByteBuf decompress(ByteBufAllocator alloc, ByteBuf in, long maxDecompressedBytes) throws IOException {
         if (in == null || !in.isReadable()) {
             return alloc.buffer(0);
         }
@@ -36,7 +42,16 @@ final class GzipPayloads {
         try (var input = new ByteBufInputStream(in, false);
              var gzip = new GZIPInputStream(input);
              var output = new ByteBufOutputStream(out)) {
-            gzip.transferTo(output);
+            byte[] chunk = new byte[8192];
+            long total = 0;
+            int n;
+            while ((n = gzip.read(chunk)) != -1) {
+                total += n;
+                if (maxDecompressedBytes > 0 && total > maxDecompressedBytes) {
+                    throw new IOException("gzip decompressed output exceeds limit: " + maxDecompressedBytes + " bytes");
+                }
+                output.write(chunk, 0, n);
+            }
         } catch (IOException e) {
             out.release();
             throw e;

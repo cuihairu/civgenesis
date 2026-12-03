@@ -24,7 +24,7 @@ class DispatcherRuntimeUnitsTest {
         String text = "the quick brown fox jumps over the lazy dog";
         ByteBuf src = Unpooled.copiedBuffer(text, StandardCharsets.UTF_8);
         ByteBuf compressed = GzipPayloads.compress(alloc, src);
-        ByteBuf decompressed = GzipPayloads.decompress(alloc, compressed);
+        ByteBuf decompressed = GzipPayloads.decompress(alloc, compressed, 0);
         assertEquals(text, decompressed.toString(StandardCharsets.UTF_8));
         src.release();
         compressed.release();
@@ -37,14 +37,14 @@ class DispatcherRuntimeUnitsTest {
         ByteBuf a = GzipPayloads.compress(alloc, null);
         assertEquals(0, a.readableBytes());
         a.release();
-        ByteBuf b = GzipPayloads.decompress(alloc, null);
+        ByteBuf b = GzipPayloads.decompress(alloc, null, 0);
         assertEquals(0, b.readableBytes());
         b.release();
         ByteBuf empty = Unpooled.buffer(0);
         ByteBuf c = GzipPayloads.compress(alloc, empty);
         assertEquals(0, c.readableBytes());
         c.release();
-        ByteBuf d = GzipPayloads.decompress(alloc, empty);
+        ByteBuf d = GzipPayloads.decompress(alloc, empty, 0);
         assertEquals(0, d.readableBytes());
         d.release();
         empty.release();
@@ -55,7 +55,7 @@ class DispatcherRuntimeUnitsTest {
         UnpooledByteBufAllocator alloc = UnpooledByteBufAllocator.DEFAULT;
         ByteBuf notGzip = Unpooled.wrappedBuffer(new byte[]{1, 2, 3, 4, 5, 6, 7, 8});
         try {
-            assertThrows(java.io.IOException.class, () -> GzipPayloads.decompress(alloc, notGzip));
+            assertThrows(java.io.IOException.class, () -> GzipPayloads.decompress(alloc, notGzip, 0));
         } finally {
             notGzip.release();
         }
@@ -238,7 +238,7 @@ class DispatcherRuntimeUnitsTest {
     private static DispatcherConfig config(int maxInFlight, int dedupMax) {
         return new DispatcherConfig(
                 maxInFlight, 10, RawPayloadMode.RETAIN, false, 5_000, 200, true,
-                dedupMax, 100, 5, 1_000);
+                dedupMax, 100, 5, 1_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES);
     }
 
     private static ConnectionState.DeferredEntry deferred(long seq) {

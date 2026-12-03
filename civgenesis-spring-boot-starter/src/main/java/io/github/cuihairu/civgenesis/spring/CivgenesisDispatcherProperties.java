@@ -1,5 +1,6 @@
 package io.github.cuihairu.civgenesis.spring;
 
+import io.github.cuihairu.civgenesis.dispatcher.runtime.DispatcherConfig;
 import io.github.cuihairu.civgenesis.dispatcher.runtime.RawPayloadMode;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -18,6 +19,7 @@ public class CivgenesisDispatcherProperties {
     private long dedupTtlMillis = 30_000;
     private int maxBufferedPushCount = 2000;
     private long maxBufferedPushAgeMillis = 60_000;
+    private long gzipMaxDecompressedBytes = DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES;
 
     public boolean isEnabled() {
         return enabled;
@@ -121,5 +123,13 @@ public class CivgenesisDispatcherProperties {
 
     public void setMaxBufferedPushAgeMillis(long maxBufferedPushAgeMillis) {
         this.maxBufferedPushAgeMillis = maxBufferedPushAgeMillis;
+    }
+
+    public long getGzipMaxDecompressedBytes() {
+        return gzipMaxDecompressedBytes;
+    }
+
+    public void setGzipMaxDecompressedBytes(long gzipMaxDecompressedBytes) {
+        this.gzipMaxDecompressedBytes = gzipMaxDecompressedBytes;
     }
 }

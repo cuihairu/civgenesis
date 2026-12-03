@@ -11,8 +11,12 @@ public record DispatcherConfig(
         int dedupMaxEntries,
         long dedupTtlMillis,
         int maxBufferedPushCount,
-        long maxBufferedPushAgeMillis
+        long maxBufferedPushAgeMillis,
+        long gzipMaxDecompressedBytes
 ) {
+    /** Default gzip decompression cap: 32 MiB per payload. */
+    public static final long DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES = 32L * 1024 * 1024;
+
     public static DispatcherConfig defaults() {
         return new DispatcherConfig(
                 64,
@@ -25,7 +29,8 @@ public record DispatcherConfig(
                 1024,
                 30_000,
                 2000,
-                60_000
+                60_000,
+                DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES
         );
     }
 }

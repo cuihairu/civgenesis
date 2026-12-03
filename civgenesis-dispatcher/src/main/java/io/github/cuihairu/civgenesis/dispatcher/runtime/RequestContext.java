@@ -96,7 +96,8 @@ public final class RequestContext implements AutoCloseable {
         if (state.compression() != Compression.GZIP) {
             throw new IllegalStateException("compressed payload but compression not negotiated");
         }
-        ByteBuf decompressed = GzipPayloads.decompress(connection.alloc(), req.payload());
+        ByteBuf decompressed = GzipPayloads.decompress(connection.alloc(), req.payload(),
+                runtime.config().gzipMaxDecompressedBytes());
         try {
             return codec.decode(req.msgId(), reqType, decompressed);
         } finally {

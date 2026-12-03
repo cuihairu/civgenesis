@@ -55,6 +55,7 @@
 - `civgenesis.dispatcher.dedup-ttl-millis`（默认 30000）
 - `civgenesis.dispatcher.max-buffered-push-count`（默认 2000）
 - `civgenesis.dispatcher.max-buffered-push-age-millis`（默认 60000）
+- `civgenesis.dispatcher.gzip-max-decompressed-bytes`（默认 33554432 = 32MiB；单个压缩 payload 解压后的字节上限，0 表示不限制；解压产物超过该上限会直接拒绝请求）
 
 ### 0.3 系统消息（ClientHello/Resume/Sync）
 
@@ -248,6 +249,7 @@ in-flight 与背压（建议）：
 最佳实践补充：
 
 - 涉及敏感信息（例如登录 token）的响应/请求可以选择不压缩（以 frame flags 控制）。
+- 服务端对压缩 payload 一律强制执行解压输出上限（`civgenesis.dispatcher.gzip-max-decompressed-bytes`，默认 32MiB），解压产物超限直接拒答，防止解压炸弹把堆打穿；`gzip-enabled` 关闭时该上限同样生效。
 
 ## 7) 加密（ENCRYPT）
 

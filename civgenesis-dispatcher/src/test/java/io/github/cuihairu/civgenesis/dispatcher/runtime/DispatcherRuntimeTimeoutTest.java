@@ -35,7 +35,8 @@ public class DispatcherRuntimeTimeoutTest {
                 1024,
                 30_000,
                 2000,
-                60_000
+                60_000,
+                DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES
         );
         try (ShardExecutor shards = new ShardExecutor(1, "test-shard-")) {
             DispatcherRuntime dispatcher = new DispatcherRuntime(routes, new ProtobufPayloadCodec(), shards, config);

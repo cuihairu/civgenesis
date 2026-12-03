@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SystemControllersTest {
     private static DispatcherConfig config() {
-        return new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 100, 0, false, 0, 0, 4, 60_000);
+        return new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 100, 0, false, 0, 0, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES);
     }
 
     @Test

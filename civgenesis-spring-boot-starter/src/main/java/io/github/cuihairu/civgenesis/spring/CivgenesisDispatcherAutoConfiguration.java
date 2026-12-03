@@ -78,7 +78,8 @@ public class CivgenesisDispatcherAutoConfiguration {
                 props.getDedupMaxEntries(),
                 props.getDedupTtlMillis(),
                 props.getMaxBufferedPushCount(),
-                props.getMaxBufferedPushAgeMillis()
+                props.getMaxBufferedPushAgeMillis(),
+                props.getGzipMaxDecompressedBytes()
         );
         return new DispatcherRuntime(routeTable, codec, shardExecutor, config, metrics, tracer);
     }

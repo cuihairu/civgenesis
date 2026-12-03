@@ -33,7 +33,7 @@ class DispatcherRuntimeEdgeTest {
 
     private static DispatcherConfig config(int maxInFlight, int perShard, long requestTimeout) {
         return new DispatcherConfig(maxInFlight, perShard, RawPayloadMode.RETAIN, false,
-                requestTimeout, 0, true, 8, 30_000, 4, 60_000);
+                requestTimeout, 0, true, 8, 30_000, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES);
     }
 
     private static Frame req(int msgId, long seq, long ackPushId) {

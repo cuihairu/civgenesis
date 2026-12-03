@@ -51,7 +51,7 @@ class RequestContextEdgeTest {
 
     private static DispatcherConfig config(long requestTimeout, long slowRequestMillis, RawPayloadMode mode) {
         return new DispatcherConfig(2, 10, mode, false, requestTimeout, slowRequestMillis,
-                true, 8, 30_000, 4, 60_000);
+                true, 8, 30_000, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES);
     }
 
     private Frame request(long seq) {
@@ -123,6 +123,38 @@ class RequestContextEdgeTest {
         } finally {
             unnegotiated.close();
             gz.release();
+        }
+    }
+
+    @Test
+    void decodeRejectsCompressedPayloadBeyondGzipCap() throws Exception {
+        ShardExecutor cappedShards = new ShardExecutor(1, "ctx-gzip-cap");
+        DispatcherRuntime capped = new DispatcherRuntime(new RouteScanner().scan(List.of()),
+                new ProtobufPayloadCodec(), cappedShards,
+                new DispatcherConfig(2, 10, RawPayloadMode.RETAIN, false, 5_000, 0,
+                        true, 8, 30_000, 4, 60_000, 1024));
+        try {
+            TestConnection cappedConn = new TestConnection(9);
+            capped.onConnect(cappedConn);
+            ConnectionState cappedState = capped.stateForTest(9);
+            cappedState.compression(Compression.GZIP);
+
+            Error message = Error.newBuilder().setCode(5).setMessage("x".repeat(4096)).build();
+            ByteBuf encoded = new ProtobufPayloadCodec().encode(cappedConn.alloc(), message);
+            ByteBuf gz = GzipPayloads.compress(cappedConn.alloc(), encoded);
+            encoded.release();
+
+            Frame compressed = new Frame(FrameType.REQ, MSG, 1, 0, ProtocolFlags.COMPRESS, 0, 0, gz.retainedDuplicate());
+            try {
+                RequestContext context = new RequestContext(cappedConn, cappedState, new ProtobufPayloadCodec(),
+                        compressed, capped, System.nanoTime(), null, 1);
+                assertThrows(java.io.IOException.class, () -> context.decode(Error.class, compressed));
+            } finally {
+                compressed.close();
+                gz.release();
+            }
+        } finally {
+            cappedShards.close();
         }
     }
 
@@ -395,7 +427,7 @@ class RequestContextEdgeTest {
         TestConnection closing = new TestConnection(2);
         DispatcherRuntime closeRuntime = new DispatcherRuntime(new RouteScanner().scan(List.of()),
                 new ProtobufPayloadCodec(), shards, new DispatcherConfig(2, 10, RawPayloadMode.RETAIN,
-                true, 5_000, 0, true, 8, 30_000, 4, 60_000));
+                true, 5_000, 0, true, 8, 30_000, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES));
         closeRuntime.onConnect(closing);
         ConnectionState closeState = closeRuntime.stateForTest(closing.id());
         Frame req = request(1);

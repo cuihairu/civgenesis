@@ -33,7 +33,7 @@ import static org.awaitility.Awaitility.await;
 class DispatcherRuntimePathsTest {
     private static DispatcherConfig config(boolean dedup, int perShard) {
         return new DispatcherConfig(2, perShard, RawPayloadMode.RETAIN, true, 50, 0,
-                dedup, 8, 30_000, 4, 60_000);
+                dedup, 8, 30_000, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES);
     }
 
     @Test
@@ -77,7 +77,7 @@ class DispatcherRuntimePathsTest {
     void attachesKicksAndRejectsDuplicatePlayers() {
         try (ShardExecutor shards = new ShardExecutor(1, "test")) {
             DispatcherRuntime runtime = new DispatcherRuntime(new RouteScanner().scan(List.of(new LoginController())), new ProtobufPayloadCodec(), shards,
-                    new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 50, 0, false, 8, 30_000, 4, 60_000));
+                    new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 50, 0, false, 8, 30_000, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES));
             TestConnection first = new TestConnection(1);
             TestConnection second = new TestConnection(2);
             runtime.onConnect(first);
@@ -148,7 +148,7 @@ class DispatcherRuntimePathsTest {
     void pushesReplaysAndAcksThroughResume() throws Exception {
         try (ShardExecutor shards = new ShardExecutor(1, "test")) {
             DispatcherRuntime runtime = new DispatcherRuntime(new RouteScanner().scan(List.of(new SessionController())), new ProtobufPayloadCodec(), shards,
-                    new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 50, 0, false, 8, 30_000, 4, 60_000));
+                    new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 50, 0, false, 8, 30_000, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES));
             TestConnection connection = new TestConnection(1);
             runtime.onConnect(connection);
 
@@ -179,7 +179,7 @@ class DispatcherRuntimePathsTest {
     void deferredLifecycleHandlesDuplicatesAndExpiredSession() {
         try (ShardExecutor shards = new ShardExecutor(1, "test")) {
             DispatcherRuntime runtime = new DispatcherRuntime(new RouteScanner().scan(List.of(new DeferredLifecycleController())), new ProtobufPayloadCodec(), shards,
-                    new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 60_000, 0, false, 8, 30_000, 4, 60_000));
+                    new DispatcherConfig(8, 0, RawPayloadMode.RETAIN, false, 60_000, 0, false, 8, 30_000, 4, 60_000, DispatcherConfig.DEFAULT_GZIP_MAX_DECOMPRESSED_BYTES));
             TestConnection connection = new TestConnection(1);
             runtime.onConnect(connection);
             runtime.handle(connection, new Frame(FrameType.REQ, 50, 7, 0, 0, 0, 0, errorPayload(0)));
