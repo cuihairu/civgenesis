@@ -38,7 +38,9 @@ public final class PrometheusHttpServer implements Closeable {
     private Channel channel;
 
     public PrometheusHttpServer(String host, int port, String path, PrometheusMeterRegistry registry) {
-        this.host = Objects.requireNonNullElse(host, "0.0.0.0");
+        // the scrape endpoint is unauthenticated: a missing host falls back to
+        // the loopback interface rather than exposing every network interface
+        this.host = Objects.requireNonNullElse(host, "127.0.0.1");
         this.port = port;
         this.path = Objects.requireNonNullElse(path, "/metrics");
         this.registry = Objects.requireNonNull(registry, "registry");

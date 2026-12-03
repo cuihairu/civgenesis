@@ -106,7 +106,7 @@
 
 - `civgenesis.observability.metrics.enabled`（默认 false；仅开启内部 metrics 采集，不启动 `/metrics` HTTP 端点）
 - `civgenesis.observability.prometheus.enabled`（默认 false；true 时启动独立 Netty HTTP `/metrics`，并自动启用内部 metrics 采集，`CivgenesisObservabilityProperties.java:48`）
-- `civgenesis.observability.prometheus.host=0.0.0.0`
+- `civgenesis.observability.prometheus.host=127.0.0.1`（`/metrics` 无鉴权,默认只绑回环;要给抓取器跨机访问须显式改 host 并自行加网络层防护）
 - `civgenesis.observability.prometheus.port=9090`
 - `civgenesis.observability.prometheus.path=/metrics`
 - `civgenesis.observability.tracing.enabled`（默认 false；true 开启 OpenTelemetry span，`CivgenesisObservabilityProperties.java:87`）

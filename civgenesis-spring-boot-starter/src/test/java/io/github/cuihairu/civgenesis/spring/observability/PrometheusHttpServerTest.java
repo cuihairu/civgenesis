@@ -67,8 +67,13 @@ class PrometheusHttpServerTest {
     }
 
     @Test
-    void stopIsIdempotentAndStartValidatesRegistry() {
+    void stopIsIdempotentAndStartValidatesRegistry() throws Exception {
         PrometheusHttpServer empty = new PrometheusHttpServer(null, 0, null, new PrometheusMeterRegistry(PrometheusConfig.DEFAULT));
+        empty.stop();
+        // a missing host falls back to the loopback interface instead of all interfaces
+        empty.start();
+        java.net.InetSocketAddress bound = (java.net.InetSocketAddress) empty.localAddress();
+        assertEquals("127.0.0.1", bound.getAddress().getHostAddress());
         empty.stop();
         assertThrows(NullPointerException.class, () -> new PrometheusHttpServer("127.0.0.1", 0, "/metrics", (PrometheusMeterRegistry) null));
         assertTrue(new SimpleMeterRegistry() instanceof io.micrometer.core.instrument.MeterRegistry);

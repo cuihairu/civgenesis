@@ -7,14 +7,14 @@
 
 ## 1) 启用 Prometheus（内置 /metrics）
 
-开启后会启动一个独立的 Netty HTTP 端口用于 Prometheus 抓取（默认 `0.0.0.0:9090/metrics`）。
+开启后会启动一个独立的 Netty HTTP 端口用于 Prometheus 抓取（默认 `127.0.0.1:9090/metrics`,只绑回环——该端点无鉴权,跨机抓取需显式改 host 并配合网络层防护）。
 
 ```yaml
 civgenesis:
   observability:
     prometheus:
       enabled: true
-      host: 0.0.0.0
+      host: 127.0.0.1
       port: 9090
       path: /metrics
 ```

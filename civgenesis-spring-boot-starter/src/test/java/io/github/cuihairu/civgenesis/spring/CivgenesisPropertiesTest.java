@@ -169,7 +169,7 @@ class CivgenesisPropertiesTest {
         assertFalse(p.getMetrics().isEnabled());
         assertFalse(p.getPrometheus().isEnabled());
         assertEquals(9090, p.getPrometheus().getPort());
-        assertEquals("0.0.0.0", p.getPrometheus().getHost());
+        assertEquals("127.0.0.1", p.getPrometheus().getHost());
         assertEquals("/metrics", p.getPrometheus().getPath());
         assertFalse(p.getTracing().isEnabled());
         assertEquals("civgenesis", p.getTracing().getInstrumentationName());

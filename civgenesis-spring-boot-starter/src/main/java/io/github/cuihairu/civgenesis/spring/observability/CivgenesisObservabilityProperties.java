@@ -46,7 +46,9 @@ public class CivgenesisObservabilityProperties {
 
     public static class Prometheus {
         private boolean enabled = false;
-        private String host = "0.0.0.0";
+        // the metrics endpoint is unauthenticated, so it binds the loopback
+        // interface by default; set host explicitly to expose it further
+        private String host = "127.0.0.1";
         private int port = 9090;
         private String path = "/metrics";
 
