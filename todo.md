@@ -10,7 +10,7 @@
 
 - [x] AUDIT-P3-1 [P3] seq=0 的 REQ 绕过全部背压门 — 已修 commit `89b9985`:`ConnectionState` 新增 fire-and-forget 计数门 `tryAcquireFireAndForget/completeFireAndForget`,复用 `maxInFlightPerConnection` 作为每连接上限(审计建议的「每连接并发上限」),`DispatcherRuntime.handle` 在进入分片执行器前对 seq<=0 也设门,分片任务结束时 finally 归还槽位;回归测试 `DispatcherRuntimeEdgeTest.zeroSeqRequestsAreCappedPerConnection`(占槽→超限 BACKPRESSURE→handler 完成归还→可再入)
 
-- [ ] AUDIT-P3-2 [P3] SECURITY.md §4 硬限制清单与实现脱节
+- [x] AUDIT-P3-2 [P3] SECURITY.md §4 硬限制清单与实现脱节 — 已修 commit `1368eb9`(纯文档):§4 逐项标注实现状态(frame bytes/TLV 个数/TLV value/gzip 解压输出上限/in-flight(含 seq=0 fire-and-forget)已实现,每秒请求数限流诚实标注未实现并给外层网关建议);in-flight 定义补 seq=0 单独计数语义;PROTOCOL.md 原「TLV 个数上限未实现」注记改为已实现并写明默认值
 
 - [x] AUDIT-P3-3 [P3] 跨 SDK 防护不对称 — 已修 commit `3fe6dbe`:服务端 `TlvFrameCodec` 加 `DEFAULT_MAX_TLV_COUNT=128` / `DEFAULT_MAX_TLV_VALUE_BYTES=1MiB` 上限与 `decode(buf, maxTlvCount, maxTlvValueBytes)` 重载;WS/TCP transport 的 FrameDecoder 与 ServerConfig、Spring 属性贯通;Unity `TlvFrameCodec.Decode` 同步同一默认值与重载,与 TS 客户端对齐;回归 `TlvFrameCodecMalformedTest` 超限/自定义上限/超大 value 三条
 
