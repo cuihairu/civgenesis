@@ -4,7 +4,7 @@
 
 > 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/civgenesis.md`。
 
-- [ ] AUDIT-P1-1 [P1] gzip 解压炸弹:无输出上限,鉴权前可达(需运维开关,默认关;开关本身是文档承诺的支持特性)
+- [x] AUDIT-P1-1 [P1] gzip 解压炸弹:无输出上限,鉴权前可达(需运维开关,默认关;开关本身是文档承诺的支持特性) — 已修 commit `1fbbbb3`:`GzipPayloads.decompress` 改为带输出的字节计数上限(超过即 `IOException`,输出 buffer 释放);上限进 `DispatcherConfig.gzipMaxDecompressedBytes` + `civgenesis.dispatcher.gzip-max-decompressed-bytes`(默认 32MiB,0=不限,原压缩比 1000:1 下 <200KB 炸弹体最坏从 100MB 截到 32MiB);回归测试 `GzipPayloadsTest`(16MiB 零字节炸弹被 1MiB 上限拒绝 / 512KiB 正常 / 0=不限)与 `RequestContextEdgeTest.decodeRejectsCompressedPayloadBeyondGzipCap`(4KiB 压缩 payload 走 ctx.decode 被拒)
 
 - [ ] AUDIT-P2-1 [P2] TLV 解码 retained 泄漏:畸形帧每帧漏一个 slice,连接不死、持续滴漏
 
