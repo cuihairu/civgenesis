@@ -16,7 +16,7 @@
 
 - [x] AUDIT-P3-4 [P3] Netty 出站无背压 — 已修 commit `0911d7e`:WsServer/TcpServer 增加 `WRITE_BUFFER_WATER_MARK` childOption(默认低 64KiB/高 256KiB,可经 Spring `write-buffer-low/high-water-mark` 配置);`NettyWsConnection`/`NettyTcpConnection` 挂在写不可写翻转上的慢消费者 watchdog——单连接出站积压持续 10s 未排空即关闭连接(堵住恶意不读对端把出站 ByteBuf 无限堆积);回归:两个 transport 各一条 loopback 慢消费者断连测试(200ms 短宽限期)
 
-- [ ] AUDIT-P3-5 [P3] Prometheus 默认绑 0.0.0.0
+- [x] AUDIT-P3-5 [P3] Prometheus 默认绑 0.0.0.0 — 已修 commit `9805d38`:`CivgenesisObservabilityProperties.Prometheus.host` 默认改 `127.0.0.1`,`PrometheusHttpServer` null 回退同步改为回环(`/metrics` 无鉴权,不得默认暴露全部网卡;跨机抓取需显式配置 host 并自行做网络层防护);回归:`PrometheusHttpServerTest` null host 启动断言绑回环,`CivgenesisPropertiesTest` 默认值断言同步;CONFIG.md/OBSERVABILITY.md 文档同步
 
 > 说明：这是 CivGenesis 的“框架层”任务清单（不包含任何业务/玩法逻辑）。完成一项就打勾。
 
