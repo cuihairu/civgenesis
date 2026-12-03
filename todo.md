@@ -8,7 +8,7 @@
 
 - [x] AUDIT-P2-1 [P2] TLV 解码 retained 泄漏:畸形帧每帧漏一个 slice,连接不死、持续滴漏 — 已修 commit `7b38a56`:`TlvFrameCodec.decode` 全体包进 try/catch,任何后续 tag 解析失败时先 release 已 retain 的 payload 再抛(原 type==null 路径的内联 release 一并收编进 catch);同时两个 transport 的 `DispatcherChannelHandler` 补 `exceptionCaught`→`ctx.close()`(原畸形帧只被 tail 记日志、连接存活,泄漏虽除仍可无限刷帧刷 CPU);回归测试 `TlvFrameCodecMalformedTest` 复刻审计两个探针(payload 后截断 uvarint / 未知 FrameType,断言父 buf refCnt 回 1)+ TCP/WS loopback 各一条畸形帧断连测试
 
-- [ ] AUDIT-P3-1 [P3] seq=0 的 REQ 绕过全部背压门
+- [x] AUDIT-P3-1 [P3] seq=0 的 REQ 绕过全部背压门 — 已修 commit `89b9985`:`ConnectionState` 新增 fire-and-forget 计数门 `tryAcquireFireAndForget/completeFireAndForget`,复用 `maxInFlightPerConnection` 作为每连接上限(审计建议的「每连接并发上限」),`DispatcherRuntime.handle` 在进入分片执行器前对 seq<=0 也设门,分片任务结束时 finally 归还槽位;回归测试 `DispatcherRuntimeEdgeTest.zeroSeqRequestsAreCappedPerConnection`(占槽→超限 BACKPRESSURE→handler 完成归还→可再入)
 
 - [ ] AUDIT-P3-2 [P3] SECURITY.md §4 硬限制清单与实现脱节
 
