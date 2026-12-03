@@ -14,6 +14,7 @@ public final class ConnectionState {
     private final AtomicLong playerId = new AtomicLong(0);
     private final AtomicLong sessionEpoch = new AtomicLong(0);
     private final AtomicInteger inFlight = new AtomicInteger(0);
+    private final AtomicInteger fireAndForgetInFlight = new AtomicInteger(0);
     private final ConcurrentHashMap<Long, Integer> inFlightSeqShardIndex = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, DeferredEntry> deferred = new ConcurrentHashMap<>();
     private volatile PlayerSession playerSession;
@@ -67,6 +68,28 @@ public final class ConnectionState {
             return shardIndex;
         }
         return -1;
+    }
+
+    /**
+     * Reserves one seq=0 (fire-and-forget) slot under the per-connection cap.
+     * These requests carry no seq key, so the gate is a plain gauge that is
+     * released via {@link #completeFireAndForget()} when the shard task ends.
+     */
+    boolean tryAcquireFireAndForget(int max) {
+        int cur = fireAndForgetInFlight.incrementAndGet();
+        if (cur > max) {
+            fireAndForgetInFlight.decrementAndGet();
+            return false;
+        }
+        return true;
+    }
+
+    void completeFireAndForget() {
+        fireAndForgetInFlight.decrementAndGet();
+    }
+
+    int fireAndForgetInFlightCount() {
+        return fireAndForgetInFlight.get();
     }
 
     boolean registerDeferred(DeferredEntry entry) {

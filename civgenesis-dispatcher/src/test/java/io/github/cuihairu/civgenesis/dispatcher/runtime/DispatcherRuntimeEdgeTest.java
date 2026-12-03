@@ -159,6 +159,35 @@ class DispatcherRuntimeEdgeTest {
     }
 
     @Test
+    void zeroSeqRequestsAreCappedPerConnection() throws Exception {
+        try (ShardExecutor shards = new ShardExecutor(1, "edge")) {
+            BlockFireAndForgetController controller = new BlockFireAndForgetController();
+            DispatcherRuntime runtime = new DispatcherRuntime(
+                    new RouteScanner().scan(List.of(controller)),
+                    new ProtobufPayloadCodec(), shards, config(1, 8, 60_000));
+            TestConnection conn = new TestConnection(1);
+            runtime.onConnect(conn);
+            ConnectionState state = runtime.stateForTest(1);
+
+            runtime.handle(conn, req(72, 0, 0)); // occupies the single seq=0 slot
+            assertTrue(controller.entered.await(10, TimeUnit.SECONDS));
+
+            runtime.handle(conn, req(72, 0, 0)); // over the cap -> BACKPRESSURE
+            await().atMost(Duration.ofSeconds(10)).until(() -> conn.frames.size() == 1);
+            assertEquals(CivErrorCodes.BACKPRESSURE, errorCode(conn.frames.get(0)));
+
+            controller.release.countDown(); // the handler finishes and gives the slot back
+            await().atMost(Duration.ofSeconds(10)).until(() -> conn.frames.size() == 2);
+            assertEquals(0, respCode(conn.frames.get(1)));
+            assertEquals(0, state.fireAndForgetInFlightCount());
+
+            runtime.handle(conn, req(72, 0, 0)); // the released slot is reusable
+            await().atMost(Duration.ofSeconds(10)).until(() -> conn.frames.size() == 3);
+            assertEquals(0, respCode(conn.frames.get(2)));
+        }
+    }
+
+    @Test
     void dispatchErrorSwallowsSendFailure() {
         try (ShardExecutor shards = new ShardExecutor(1, "edge")) {
             RecordingTracer tracer = new RecordingTracer();
@@ -451,6 +480,19 @@ class DispatcherRuntimeEdgeTest {
             entered.countDown();
             release.await();
             throw new IllegalStateException("handler failed after disconnect");
+        }
+    }
+
+    @GameController
+    public static final class BlockFireAndForgetController {
+        final CountDownLatch entered = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+
+        @GameRoute(id = 72, open = true)
+        public void blockThenReply(RequestContext ctx, ByteBuf payload) throws Exception {
+            entered.countDown();
+            release.await();
+            ctx.reply(Error.newBuilder().setCode(0).build());
         }
     }
 

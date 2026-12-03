@@ -196,40 +196,52 @@ public final class DispatcherRuntime implements Dispatcher {
             metrics.onInFlightInc();
         }
 
+        if (frame.seq() <= 0 && !state.tryAcquireFireAndForget(config.maxInFlightPerConnection())) {
+            sendError(connection, frame, CivError.of(CivErrorCodes.BACKPRESSURE, "backpressure: too many fire-and-forget requests", true), startNanos);
+            return;
+        }
+
         if (frame.payload() != null) {
             frame.payload().retain();
         }
 
         shardExecutor.execute(shardKey, () -> {
-            CivSpan span = tracer.startRequestSpan(connection.id(), state.playerId(), state.sessionEpoch(), msgId, frame.seq());
-            RequestContext ctx = null;
-            try (frame) {
-                ctx = new RequestContext(connection, state, codec, frame, this, startNanos, span, shardKey);
-                try {
-                    invoker.invoke(ctx, frame);
-                    if (!ctx.hasResponded() && !ctx.isDeferred()) {
-                        ctx.error(CivError.of(CivErrorCodes.SERVER_BUSY, "no response", true));
+            try {
+                CivSpan span = tracer.startRequestSpan(connection.id(), state.playerId(), state.sessionEpoch(), msgId, frame.seq());
+                RequestContext ctx = null;
+                try (frame) {
+                    ctx = new RequestContext(connection, state, codec, frame, this, startNanos, span, shardKey);
+                    try {
+                        invoker.invoke(ctx, frame);
+                        if (!ctx.hasResponded() && !ctx.isDeferred()) {
+                            ctx.error(CivError.of(CivErrorCodes.SERVER_BUSY, "no response", true));
+                        }
+                    } finally {
+                        ctx.close();
                     }
-                } finally {
-                    ctx.close();
-                }
-            } catch (Throwable t) {
-                span.recordException(t);
-                span.setError("dispatch error");
-                log.error("dispatch error msgId={}", msgId, t);
-                try {
+                } catch (Throwable t) {
+                    span.recordException(t);
+                    span.setError("dispatch error");
+                    log.error("dispatch error msgId={}", msgId, t);
+                    try {
+                        if (ctx == null || !ctx.hasResponded()) {
+                            sendError(connection, frame, CivError.of(CivErrorCodes.SERVER_BUSY, "server error", true), startNanos);
+                        }
+                    } catch (Exception ignore) {
+                    } finally {
+                        onResponseComplete(state, frame.seq());
+                        if (frame.payload() != null && frame.payload().refCnt() > 0) {
+                            frame.payload().release();
+                        }
+                    }
                     if (ctx == null || !ctx.hasResponded()) {
-                        sendError(connection, frame, CivError.of(CivErrorCodes.SERVER_BUSY, "server error", true), startNanos);
-                    }
-                } catch (Exception ignore) {
-                } finally {
-                    onResponseComplete(state, frame.seq());
-                    if (frame.payload() != null && frame.payload().refCnt() > 0) {
-                        frame.payload().release();
+                        span.close();
                     }
                 }
-                if (ctx == null || !ctx.hasResponded()) {
-                    span.close();
+            } finally {
+                // seq=0 requests hold a per-connection slot until the shard task ends
+                if (frame.seq() <= 0) {
+                    state.completeFireAndForget();
                 }
             }
         });
