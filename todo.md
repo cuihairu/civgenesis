@@ -6,7 +6,7 @@
 
 - [x] AUDIT-P1-1 [P1] gzip 解压炸弹:无输出上限,鉴权前可达(需运维开关,默认关;开关本身是文档承诺的支持特性) — 已修 commit `1fbbbb3`:`GzipPayloads.decompress` 改为带输出的字节计数上限(超过即 `IOException`,输出 buffer 释放);上限进 `DispatcherConfig.gzipMaxDecompressedBytes` + `civgenesis.dispatcher.gzip-max-decompressed-bytes`(默认 32MiB,0=不限,原压缩比 1000:1 下 <200KB 炸弹体最坏从 100MB 截到 32MiB);回归测试 `GzipPayloadsTest`(16MiB 零字节炸弹被 1MiB 上限拒绝 / 512KiB 正常 / 0=不限)与 `RequestContextEdgeTest.decodeRejectsCompressedPayloadBeyondGzipCap`(4KiB 压缩 payload 走 ctx.decode 被拒)
 
-- [ ] AUDIT-P2-1 [P2] TLV 解码 retained 泄漏:畸形帧每帧漏一个 slice,连接不死、持续滴漏
+- [x] AUDIT-P2-1 [P2] TLV 解码 retained 泄漏:畸形帧每帧漏一个 slice,连接不死、持续滴漏 — 已修 commit `7b38a56`:`TlvFrameCodec.decode` 全体包进 try/catch,任何后续 tag 解析失败时先 release 已 retain 的 payload 再抛(原 type==null 路径的内联 release 一并收编进 catch);同时两个 transport 的 `DispatcherChannelHandler` 补 `exceptionCaught`→`ctx.close()`(原畸形帧只被 tail 记日志、连接存活,泄漏虽除仍可无限刷帧刷 CPU);回归测试 `TlvFrameCodecMalformedTest` 复刻审计两个探针(payload 后截断 uvarint / 未知 FrameType,断言父 buf refCnt 回 1)+ TCP/WS loopback 各一条畸形帧断连测试
 
 - [ ] AUDIT-P3-1 [P3] seq=0 的 REQ 绕过全部背压门
 
