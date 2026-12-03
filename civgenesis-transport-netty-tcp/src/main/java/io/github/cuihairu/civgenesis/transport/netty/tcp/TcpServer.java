@@ -89,7 +89,7 @@ public final class TcpServer implements Closeable {
         protected void initChannel(io.netty.channel.socket.SocketChannel ch) {
             ch.pipeline().addLast(new IdleStateHandler(config.idleTimeoutSeconds(), 0, 0));
             ch.pipeline().addLast(new LengthFieldBasedFrameDecoder(config.maxFrameBytes(), 0, 4, 0, 4));
-            ch.pipeline().addLast(new NettyTcpFrameDecoder(metrics));
+            ch.pipeline().addLast(new NettyTcpFrameDecoder(metrics, config.maxTlvCount(), config.maxTlvValueBytes()));
             ch.pipeline().addLast(new LengthFieldPrepender(4));
             ch.pipeline().addLast(new NettyTcpFrameEncoder(metrics));
             ch.pipeline().addLast(new DispatcherChannelHandler(dispatcher, metrics));

@@ -28,7 +28,9 @@ public class CivgenesisTcpAutoConfiguration {
                 props.getSendBufBytes(),
                 props.isPooledAllocator(),
                 props.getMaxFrameBytes(),
-                props.getIdleTimeoutSeconds()
+                props.getIdleTimeoutSeconds(),
+                props.getMaxTlvCount(),
+                props.getMaxTlvValueBytes()
         );
         return new TcpServer(config, dispatcher, metrics);
     }

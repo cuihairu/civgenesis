@@ -15,6 +15,8 @@ public class CivgenesisWsProperties {
     private boolean pooledAllocator = true;
     private int maxFrameBytes = 1024 * 1024;
     private int idleTimeoutSeconds = 30;
+    private int maxTlvCount = 128;
+    private int maxTlvValueBytes = 1024 * 1024;
     private boolean pingBeforeClose = true;
     private int pingTimeoutMillis = 3000;
 
@@ -104,6 +106,22 @@ public class CivgenesisWsProperties {
 
     public void setIdleTimeoutSeconds(int idleTimeoutSeconds) {
         this.idleTimeoutSeconds = idleTimeoutSeconds;
+    }
+
+    public int getMaxTlvCount() {
+        return maxTlvCount;
+    }
+
+    public void setMaxTlvCount(int maxTlvCount) {
+        this.maxTlvCount = maxTlvCount;
+    }
+
+    public int getMaxTlvValueBytes() {
+        return maxTlvValueBytes;
+    }
+
+    public void setMaxTlvValueBytes(int maxTlvValueBytes) {
+        this.maxTlvValueBytes = maxTlvValueBytes;
     }
 
     public boolean isPingBeforeClose() {

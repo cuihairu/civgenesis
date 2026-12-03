@@ -1,5 +1,7 @@
 package io.github.cuihairu.civgenesis.transport.netty.ws;
 
+import io.github.cuihairu.civgenesis.codec.tlv.TlvFrameCodec;
+
 public record WsServerConfig(
         int bossThreads,
         int workerThreads,
@@ -12,7 +14,9 @@ public record WsServerConfig(
         int maxFrameBytes,
         int idleTimeoutSeconds,
         boolean pingBeforeClose,
-        int pingTimeoutMillis
+        int pingTimeoutMillis,
+        int maxTlvCount,
+        int maxTlvValueBytes
 ) {
     public static WsServerConfig defaults() {
         return new WsServerConfig(
@@ -27,7 +31,9 @@ public record WsServerConfig(
                 1024 * 1024,
                 30,
                 true,
-                3000
+                3000,
+                TlvFrameCodec.DEFAULT_MAX_TLV_COUNT,
+                TlvFrameCodec.DEFAULT_MAX_TLV_VALUE_BYTES
         );
     }
 }

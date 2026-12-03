@@ -5,6 +5,10 @@ namespace CivGenesis.Client.Codec
 {
     public static class TlvFrameCodec
     {
+        // aligned with the TS client and the server codec defaults
+        public const int DefaultMaxTlvCount = 128;
+        public const int DefaultMaxTlvValueBytes = 1024 * 1024;
+
         public static byte[] Encode(Frame frame)
         {
             int size =
@@ -32,14 +36,22 @@ namespace CivGenesis.Client.Codec
 
         public static Frame Decode(byte[] buf)
         {
+            return Decode(buf, DefaultMaxTlvCount, DefaultMaxTlvValueBytes);
+        }
+
+        public static Frame Decode(byte[] buf, int maxTlvCount, int maxTlvValueBytes)
+        {
             var frame = new Frame();
             int off = 0;
+            int tlvCount = 0;
             while (off < buf.Length)
             {
+                if (++tlvCount > maxTlvCount) throw new ArgumentException("Too many TLVs in frame");
                 ulong tag = Varint.ReadUVarint(buf, ref off);
                 ulong lenU = Varint.ReadUVarint(buf, ref off);
                 if (lenU > int.MaxValue) throw new ArgumentException("TLV length too large");
                 int len = (int)lenU;
+                if (len > maxTlvValueBytes) throw new ArgumentException("TLV value too large");
                 if (off + len > buf.Length) throw new ArgumentException("Invalid TLV length");
 
                 switch ((uint)tag)

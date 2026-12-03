@@ -7,9 +7,18 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
 public final class TlvFrameCodec {
+    /** Default cap on TLVs decoded per frame (aligned with the TS client). */
+    public static final int DEFAULT_MAX_TLV_COUNT = 128;
+    /** Default cap on a single TLV value in bytes (aligned with the TS client). */
+    public static final int DEFAULT_MAX_TLV_VALUE_BYTES = 1024 * 1024;
+
     private TlvFrameCodec() {}
 
     public static Frame decode(ByteBuf in) {
+        return decode(in, DEFAULT_MAX_TLV_COUNT, DEFAULT_MAX_TLV_VALUE_BYTES);
+    }
+
+    public static Frame decode(ByteBuf in, int maxTlvCount, int maxTlvValueBytes) {
         FrameType type = null;
         int msgId = 0;
         long seq = 0;
@@ -18,9 +27,13 @@ public final class TlvFrameCodec {
         long ts = 0;
         long ackPushId = 0;
         ByteBuf payload = null;
+        int tlvCount = 0;
 
         try {
             while (in.isReadable()) {
+                if (++tlvCount > maxTlvCount) {
+                    throw new IllegalArgumentException("Too many TLVs in frame: > " + maxTlvCount);
+                }
                 long tagLong = Varints.readUvarint(in);
                 if (tagLong > Integer.MAX_VALUE) {
                     throw new IllegalArgumentException("TLV tag too large: " + tagLong);
@@ -31,6 +44,9 @@ public final class TlvFrameCodec {
                     throw new IllegalArgumentException("TLV length too large: " + lengthLong);
                 }
                 int length = (int) lengthLong;
+                if (length > maxTlvValueBytes) {
+                    throw new IllegalArgumentException("TLV value too large: " + length + " > " + maxTlvValueBytes);
+                }
                 if (length < 0 || length > in.readableBytes()) {
                     throw new IllegalArgumentException("Invalid TLV length: " + length);
                 }

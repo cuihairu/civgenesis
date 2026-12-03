@@ -23,6 +23,8 @@
 - `civgenesis.ws.send-buf-bytes`（默认 0：使用 Netty 默认）
 - `civgenesis.ws.pooled-allocator`（默认 true）
 - `civgenesis.ws.max-frame-bytes`（默认 1MiB）
+- `civgenesis.ws.max-tlv-count`（默认 128：单帧最多解码多少个 TLV，与服务端/Unity 客户端一致）
+- `civgenesis.ws.max-tlv-value-bytes`（默认 1MiB：单个 TLV value 的最大字节数）
 - `civgenesis.ws.idle-timeout-seconds`（默认 30）
 - `civgenesis.ws.ping-before-close`（默认 true）
 - `civgenesis.ws.ping-timeout-millis`（默认 3000）
@@ -38,6 +40,8 @@
 - `civgenesis.tcp.recv-buf-bytes` / `civgenesis.tcp.send-buf-bytes`（默认 0）
 - `civgenesis.tcp.pooled-allocator`（默认 true）
 - `civgenesis.tcp.max-frame-bytes`（默认 1MiB）
+- `civgenesis.tcp.max-tlv-count`（默认 128：单帧最多解码多少个 TLV）
+- `civgenesis.tcp.max-tlv-value-bytes`（默认 1MiB：单个 TLV value 的最大字节数）
 - `civgenesis.tcp.idle-timeout-seconds`（默认 30）
 
 ### 0.2 Dispatcher

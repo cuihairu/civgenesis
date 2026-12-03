@@ -93,7 +93,7 @@ public final class WsServer implements Closeable {
             ch.pipeline().addLast(new WebSocketServerProtocolHandler(config.path(), null, true, config.maxFrameBytes()));
             ch.pipeline().addLast(new IdleStateHandler(config.idleTimeoutSeconds(), 0, 0));
             ch.pipeline().addLast(new PingBeforeCloseHandler(config.pingBeforeClose(), config.pingTimeoutMillis()));
-            ch.pipeline().addLast(new NettyWsFrameDecoder(metrics));
+            ch.pipeline().addLast(new NettyWsFrameDecoder(metrics, config.maxTlvCount(), config.maxTlvValueBytes()));
             ch.pipeline().addLast(new NettyWsFrameEncoder(metrics));
             ch.pipeline().addLast(new DispatcherChannelHandler(dispatcher, metrics));
         }

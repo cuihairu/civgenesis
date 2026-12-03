@@ -31,7 +31,7 @@ class TcpServerTest {
     void serverAcceptsConnectionsAndEchoesFramesOverLoopback() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         TcpServerConfig config = new TcpServerConfig(
-                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0);
+                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0, 128, 1024 * 1024);
         TcpServer server = new TcpServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
@@ -77,7 +77,7 @@ class TcpServerTest {
     void serverWorksWithPooledAllocatorAndDedicatedWorkerThreads() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         TcpServerConfig config = new TcpServerConfig(
-                1, 2, "127.0.0.1", 0, 64, 65536, 65536, true, 65536, 0);
+                1, 2, "127.0.0.1", 0, 64, 65536, 65536, true, 65536, 0, 128, 1024 * 1024);
         TcpServer server = new TcpServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
@@ -105,7 +105,7 @@ class TcpServerTest {
     void serverClosesConnectionOnMalformedFrame() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         TcpServerConfig config = new TcpServerConfig(
-                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0);
+                1, 0, "127.0.0.1", 0, 64, 65536, 65536, false, 65536, 0, 128, 1024 * 1024);
         TcpServer server = new TcpServer(config, dispatcher);
         server.start();
         int port = boundPort(server);

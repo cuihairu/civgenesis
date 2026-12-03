@@ -1,5 +1,7 @@
 package io.github.cuihairu.civgenesis.transport.netty.tcp;
 
+import io.github.cuihairu.civgenesis.codec.tlv.TlvFrameCodec;
+
 public record TcpServerConfig(
         int bossThreads,
         int workerThreads,
@@ -10,7 +12,9 @@ public record TcpServerConfig(
         int sendBufBytes,
         boolean pooledAllocator,
         int maxFrameBytes,
-        int idleTimeoutSeconds
+        int idleTimeoutSeconds,
+        int maxTlvCount,
+        int maxTlvValueBytes
 ) {
     public static TcpServerConfig defaults() {
         return new TcpServerConfig(
@@ -23,7 +27,9 @@ public record TcpServerConfig(
                 0,
                 true,
                 1024 * 1024,
-                30
+                30,
+                TlvFrameCodec.DEFAULT_MAX_TLV_COUNT,
+                TlvFrameCodec.DEFAULT_MAX_TLV_VALUE_BYTES
         );
     }
 }

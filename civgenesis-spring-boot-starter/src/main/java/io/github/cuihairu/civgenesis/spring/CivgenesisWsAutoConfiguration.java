@@ -30,7 +30,9 @@ public class CivgenesisWsAutoConfiguration {
                 props.getMaxFrameBytes(),
                 props.getIdleTimeoutSeconds(),
                 props.isPingBeforeClose(),
-                props.getPingTimeoutMillis()
+                props.getPingTimeoutMillis(),
+                props.getMaxTlvCount(),
+                props.getMaxTlvValueBytes()
         );
         return new WsServer(config, dispatcher, metrics);
     }

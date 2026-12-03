@@ -15,6 +15,8 @@ public class CivgenesisTcpProperties {
     private boolean pooledAllocator = true;
     private int maxFrameBytes = 1024 * 1024;
     private int idleTimeoutSeconds = 30;
+    private int maxTlvCount = 128;
+    private int maxTlvValueBytes = 1024 * 1024;
 
     public boolean isEnabled() {
         return enabled;
@@ -102,6 +104,22 @@ public class CivgenesisTcpProperties {
 
     public void setIdleTimeoutSeconds(int idleTimeoutSeconds) {
         this.idleTimeoutSeconds = idleTimeoutSeconds;
+    }
+
+    public int getMaxTlvCount() {
+        return maxTlvCount;
+    }
+
+    public void setMaxTlvCount(int maxTlvCount) {
+        this.maxTlvCount = maxTlvCount;
+    }
+
+    public int getMaxTlvValueBytes() {
+        return maxTlvValueBytes;
+    }
+
+    public void setMaxTlvValueBytes(int maxTlvValueBytes) {
+        this.maxTlvValueBytes = maxTlvValueBytes;
     }
 }
 

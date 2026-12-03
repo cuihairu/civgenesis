@@ -77,6 +77,52 @@ class TlvFrameCodecMalformedTest {
         }
     }
 
+    @Test
+    void decodeRejectsFrameWithTooManyTlvTags() {
+        ByteBuf input = Unpooled.buffer();
+        for (int i = 0; i < 129; i++) {
+            Varints.writeUvarint(input, 500); // unknown tag
+            Varints.writeUvarint(input, 0); // empty value
+        }
+        try {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> TlvFrameCodec.decode(input));
+            assertTrue(e.getMessage().contains("Too many TLVs"));
+        } finally {
+            input.release();
+        }
+    }
+
+    @Test
+    void decodeRejectsTlvCountOverCustomLimit() {
+        ByteBuf input = Unpooled.buffer();
+        for (int i = 0; i < 3; i++) {
+            Varints.writeUvarint(input, 500); // unknown tag
+            Varints.writeUvarint(input, 0); // empty value
+        }
+        try {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> TlvFrameCodec.decode(input, 2, 1024 * 1024));
+            assertTrue(e.getMessage().contains("Too many TLVs"));
+        } finally {
+            input.release();
+        }
+    }
+
+    @Test
+    void decodeRejectsOversizedTlvValue() {
+        ByteBuf input = Unpooled.buffer();
+        Varints.writeUvarint(input, ProtocolTags.TYPE);
+        Varints.writeUvarint(input, 2048); // declared length beyond the cap, body never needed
+        try {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> TlvFrameCodec.decode(input, 128, 1024));
+            assertTrue(e.getMessage().contains("TLV value too large"));
+        } finally {
+            input.release();
+        }
+    }
+
     private static ByteBuf field(int tag, int value) {
         ByteBuf out = Unpooled.buffer();
         Varints.writeUvarint(out, tag);

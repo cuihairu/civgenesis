@@ -35,7 +35,7 @@ class WsServerTest {
     void serverCompletesHandshakeAndEchoesFramesOverLoopback() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         WsServerConfig config = new WsServerConfig(
-                1, 0, 0, "/ws", 64, 65536, 65536, false, 65536, 0, true, 50);
+                1, 0, 0, "/ws", 64, 65536, 65536, false, 65536, 0, true, 50, 128, 1024 * 1024);
         WsServer server = new WsServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
@@ -81,7 +81,7 @@ class WsServerTest {
     void serverWorksWithPooledAllocatorAndDedicatedWorkerThreads() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         WsServerConfig config = new WsServerConfig(
-                1, 2, 0, "/", 64, 65536, 65536, true, 65536, 0, true, 50);
+                1, 2, 0, "/", 64, 65536, 65536, true, 65536, 0, true, 50, 128, 1024 * 1024);
         WsServer server = new WsServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
@@ -110,7 +110,7 @@ class WsServerTest {
     void serverClosesConnectionOnMalformedFrame() throws Exception {
         RecordingDispatcher dispatcher = new RecordingDispatcher();
         WsServerConfig config = new WsServerConfig(
-                1, 0, 0, "/ws", 64, 65536, 65536, false, 65536, 0, true, 50);
+                1, 0, 0, "/ws", 64, 65536, 65536, false, 65536, 0, true, 50, 128, 1024 * 1024);
         WsServer server = new WsServer(config, dispatcher);
         server.start();
         int port = boundPort(server);
